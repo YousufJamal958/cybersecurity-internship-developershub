@@ -1,4 +1,5 @@
 const SessionHandler = require("./session");
+const { csrfMiddleware, csrfValidate } = require("../csrf");
 const apiKeyAuth = require("../apiAuth");
 const cors = require("cors");
 const rateLimit = require("express-rate-limit");
@@ -43,6 +44,15 @@ const loginLimiter = rateLimit({
 });
 
 app.use(limiter);
+app.use(csrfMiddleware);
+app.use(csrfValidate);
+
+app.use((err, req, res, next) => {
+    if (err.code === "EBADCSRFTOKEN") {
+        return res.status(403).send("Invalid CSRF token — form tampered with");
+    }
+    next(err);
+});
 
 const corsOptions = {
     origin: "http://localhost:4000",
