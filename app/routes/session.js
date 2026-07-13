@@ -23,7 +23,7 @@ function SessionHandler(db) {
         allocationsDAO.update(user._id, stocks, funds, bonds, (err) => {
             if (err) return next(err);
         });
-    };
+    }; 
 
     this.isAdminUserMiddleware = (req, res, next) => {
         if (req.session.userId) {

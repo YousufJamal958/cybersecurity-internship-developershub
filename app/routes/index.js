@@ -1,4 +1,7 @@
 const SessionHandler = require("./session");
+const apiKeyAuth = require("../apiAuth");
+const cors = require("cors");
+const rateLimit = require("express-rate-limit");
 const validator = require("validator");
 const ProfileHandler = require("./profile");
 const BenefitsHandler = require("./benefits");
@@ -27,13 +30,35 @@ const index = (app, db) => {
     //Middleware to check if user has admin rights
     const isAdmin = sessionHandler.isAdminUserMiddleware;
 
+     const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+    message: "Too many requests from this IP, please try again after 15 minutes"
+});
+
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: "Too many login attempts, please try again after 15 minutes"
+});
+
+app.use(limiter);
+
+const corsOptions = {
+    origin: "http://localhost:4000",
+    methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true
+};
+
+app.use(cors(corsOptions));
+
     // The main page of the app
     app.get("/", sessionHandler.displayWelcomePage);
 
     // Login form
     app.get("/login", sessionHandler.displayLoginPage);
-    app.post("/login", sessionHandler.handleLoginRequest);
-
+    app.post("/login", loginLimiter, sessionHandler.handleLoginRequest);
     // Signup form
     app.get("/signup", sessionHandler.displaySignupPage);
     app.post("/signup", sessionHandler.handleSignup);
@@ -74,7 +99,7 @@ const index = (app, db) => {
     });
 
     // Research Page
-    app.get("/research", isLoggedIn, researchHandler.displayResearch);
+    app.get("/research", isLoggedIn, apiKeyAuth, researchHandler.displayResearch);
 
     // Mount tutorial router
     app.use("/tutorial", tutorialRouter);
